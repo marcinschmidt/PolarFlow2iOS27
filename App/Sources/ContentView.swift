@@ -10,6 +10,9 @@ struct ContentView: View {
     @AppStorage(SyncSettings.includeExercisesKey) private var includeExercises = true
     @AppStorage(SyncSettings.initialLookbackKey) private var initialLookbackDays = 7
     @AppStorage(SyncSettings.backgroundEnabledKey) private var backgroundEnabled = true
+    @AppStorage(SyncSettings.includeRRKey) private var includeRR = true
+    @AppStorage(SyncSettings.includeExerciseSDNNKey) private var includeExerciseSDNN = true
+    @AppStorage(SyncSettings.includeNightlyRMSSDKey) private var includeNightlyRMSSD = false
 
     @State private var confirmDisconnect = false
     @State private var confirmDelete = false
@@ -28,6 +31,7 @@ struct ContentView: View {
                 statusSection
                 syncSection
                 settingsSection
+                hrvSection
                 dangerSection
             }
             .navigationTitle("Polar → Zdrowie")
@@ -68,11 +72,18 @@ struct ContentView: View {
                 Label("Zdrowie", systemImage: "heart.fill")
                     .foregroundStyle(.primary, .red)
                 Spacer()
-                if model.healthCanWrite {
+                if model.healthNeedsPrompt || !model.healthCanWrite {
+                    Button("Zezwól") { Task { await model.requestHealthAccess() } }
+                } else if model.deniedKinds.isEmpty {
                     Text("Zapis dozwolony").foregroundStyle(.green)
                 } else {
-                    Button("Zezwól") { Task { await model.requestHealthAccess() } }
+                    Text("Częściowo").foregroundStyle(.orange)
                 }
+            }
+            if !model.healthNeedsPrompt && model.healthCanWrite && !model.deniedKinds.isEmpty {
+                Text("Brak zgody na: \(model.deniedKinds.map(\.displayName).joined(separator: ", ")). Te dane zostaną pominięte. Zmień to w Ustawieniach › Zdrowie › Dostęp do danych i urządzenia.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -100,7 +111,7 @@ struct ContentView: View {
         } header: {
             Text("Synchronizacja")
         } footer: {
-            Text("Tętno całodobowe (próbki co ok. 5 min) oraz tętno z treningów przesłanych do Polar Flow w ciągu ostatnich 30 dni. Ponowna synchronizacja nie tworzy duplikatów.")
+            Text("Tętno całodobowe (próbki co ok. 5 min), tętno i odstępy RR z treningów przesłanych do Polar Flow w ciągu ostatnich 30 dni oraz HRV. Ponowna synchronizacja nie tworzy duplikatów.")
         }
     }
 
@@ -115,6 +126,20 @@ struct ContentView: View {
         }
     }
 
+    private var hrvSection: some View {
+        Section {
+            Toggle("Odstępy RR z treningów", isOn: $includeRR)
+            Toggle("HRV (SDNN) liczone z RR treningów", isOn: $includeExerciseSDNN)
+            Toggle("Nocne HRV (RMSSD) z Nightly Recharge", isOn: $includeNightlyRMSSD)
+        } header: {
+            Text("HRV i RR")
+        } footer: {
+            Text("""
+            RR wymaga treningu z czujnikiem rejestrującym odstępy RR (np. Polar H10) i zapisywany jest jako seria uderzeń serca.             SDNN liczone jest w 5-minutowych oknach po odfiltrowaniu artefaktów (zakres 250–2000 ms, zmiana ≤ 20%);             podczas wysiłku jest znacznie niższe niż w spoczynku.             Zdrowie ma tylko typ HRV SDNN – nocne RMSSD z Polar zostanie zapisane w tym typie z oznaczeniem miary w metadanych,             więc nie jest bezpośrednio porównywalne z pomiarami Apple Watch.
+            """)
+        }
+    }
+
     private var dangerSection: some View {
         Section {
             if model.isConnected {
@@ -125,9 +150,9 @@ struct ContentView: View {
                         Text("Dane już zapisane w aplikacji Zdrowie pozostaną.")
                     }
             }
-            Button("Usuń zaimportowane tętno ze Zdrowia", role: .destructive) { confirmDelete = true }
+            Button("Usuń zaimportowane dane ze Zdrowia", role: .destructive) { confirmDelete = true }
                 .disabled(!model.healthCanWrite)
-                .confirmationDialog("Usunąć wszystkie pomiary tętna zapisane przez tę aplikację?",
+                .confirmationDialog("Usunąć wszystkie dane tętna, RR i HRV zapisane przez tę aplikację?",
                                     isPresented: $confirmDelete, titleVisibility: .visible) {
                     Button("Usuń", role: .destructive) { Task { await model.deleteImportedData() } }
                 }

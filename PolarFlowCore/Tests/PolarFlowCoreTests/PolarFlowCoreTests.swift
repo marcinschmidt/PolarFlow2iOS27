@@ -196,6 +196,15 @@ final class APITests: XCTestCase {
         }
     }
 
+    func testNightlyRechargeListRequest() async throws {
+        let client = PolarAPIClient(credentials: creds, transport: MockTransport { req in
+            XCTAssertEqual(req.url?.path, "/v3/users/nightly-recharge")
+            return (200, Data(#"{"recharges":[{"date":"2024-07-02","hrv_samples":{"00:41":14}}]}"#.utf8), [:])
+        })
+        let list = try await client.nightlyRecharges(token: token)
+        XCTAssertEqual(list.first?.hrvSamples["00:41"], 14)
+    }
+
     func testRegisterAccepts409() async throws {
         let client = PolarAPIClient(credentials: creds, transport: MockTransport { req in
             XCTAssertEqual(req.url?.path, "/v3/users")
@@ -206,11 +215,19 @@ final class APITests: XCTestCase {
 }
 
 final class SyncEngineTests: XCTestCase {
-    final class MemorySink: HeartRateSink, @unchecked Sendable {
+    final class MemorySink: HealthDataSink, @unchecked Sendable {
         let lock = NSLock()
         var saved: [(HeartRateBatch, Int)] = []
+        var heartbeats: [HeartbeatBatch] = []
+        var hrv: [HRVBatch] = []
         func save(_ batch: HeartRateBatch, version: Int) async throws {
             lock.withLock { saved.append((batch, version)) }
+        }
+        func saveHeartbeats(_ batch: HeartbeatBatch, version: Int) async throws {
+            lock.withLock { heartbeats.append(batch) }
+        }
+        func saveHRV(_ batch: HRVBatch, version: Int) async throws {
+            lock.withLock { hrv.append(batch) }
         }
     }
 
@@ -224,8 +241,10 @@ final class SyncEngineTests: XCTestCase {
     struct FakeFetcher: PolarDataFetching {
         var days: [String: ContinuousHeartRateDay]
         var exerciseList: [PolarExercise]
+        var recharges: [NightlyRecharge] = []
         func continuousHeartRate(date: String, token: PolarToken) async throws -> ContinuousHeartRateDay? { days[date] }
         func exercises(token: PolarToken) async throws -> [PolarExercise] { exerciseList }
+        func nightlyRecharges(token: PolarToken) async throws -> [NightlyRecharge] { recharges }
     }
 
     let utc = TimeZone(identifier: "UTC")!

@@ -23,6 +23,9 @@ enum SyncSettings {
     static let includeExercisesKey = "sync.includeExercises"
     static let initialLookbackKey = "sync.initialLookbackDays"
     static let backgroundEnabledKey = "sync.backgroundEnabled"
+    static let includeRRKey = "sync.includeRRIntervals"
+    static let includeExerciseSDNNKey = "sync.includeExerciseSDNN"
+    static let includeNightlyRMSSDKey = "sync.includeNightlyRMSSD"
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
@@ -30,6 +33,9 @@ enum SyncSettings {
             includeExercisesKey: true,
             initialLookbackKey: 7,
             backgroundEnabledKey: true,
+            includeRRKey: true,
+            includeExerciseSDNNKey: true,
+            includeNightlyRMSSDKey: false,
         ])
     }
 
@@ -38,6 +44,9 @@ enum SyncSettings {
         var o = SyncOptions()
         o.includeContinuous = d.bool(forKey: includeContinuousKey)
         o.includeExercises = d.bool(forKey: includeExercisesKey)
+        o.includeRRIntervals = d.bool(forKey: includeRRKey)
+        o.includeExerciseSDNN = d.bool(forKey: includeExerciseSDNNKey)
+        o.includeNightlyRMSSD = d.bool(forKey: includeNightlyRMSSDKey)
         o.initialLookbackDays = min(max(d.integer(forKey: initialLookbackKey), 1), 28)
         o.timeZone = .current
         return o

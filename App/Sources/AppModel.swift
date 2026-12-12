@@ -7,7 +7,13 @@ import PolarFlowCore
 final class AppModel {
     private(set) var isConnected = KeychainStore.load() != nil
     private(set) var polarUserID: Int? = KeychainStore.load()?.userID
-    private(set) var healthCanWrite = HealthKitHeartRateSink.shared.canWrite
+    /// Typy danych, na których zapis Zdrowie zezwala.
+    private(set) var writableKinds = AppModel.currentWritableKinds()
+    /// Czy dla któregoś typu nie podjęto jeszcze decyzji o zgodzie.
+    private(set) var healthNeedsPrompt = HealthKitSink.shared.needsAuthorizationPrompt
+
+    var healthCanWrite: Bool { !writableKinds.isEmpty }
+    var deniedKinds: [HealthDataKind] { HealthDataKind.allCases.filter { !writableKinds.contains($0) } }
     private(set) var isBusy = false
     private(set) var lastReport: SyncReport?
     private(set) var lastSync: Date? = UserDefaultsSyncStateStore().load().lastSuccessfulSync
@@ -60,20 +66,21 @@ final class AppModel {
 
     func requestHealthAccess() async {
         await perform {
-            try await HealthKitHeartRateSink.shared.requestAuthorization()
-            self.healthCanWrite = HealthKitHeartRateSink.shared.canWrite
+            try await HealthKitSink.shared.requestAuthorization()
+            self.refreshHealthStatus()
         }
     }
 
     func refreshHealthStatus() {
-        healthCanWrite = HealthKitHeartRateSink.shared.canWrite
+        writableKinds = Self.currentWritableKinds()
+        healthNeedsPrompt = HealthKitSink.shared.needsAuthorizationPrompt
         isConnected = KeychainStore.load() != nil
         lastSync = UserDefaultsSyncStateStore().load().lastSuccessfulSync
     }
 
     func deleteImportedData() async {
         await perform {
-            _ = try await HealthKitHeartRateSink.shared.deleteAllOwnSamples()
+            _ = try await HealthKitSink.shared.deleteAllOwnSamples()
             UserDefaultsSyncStateStore().reset()
             self.lastSync = nil
             self.lastReport = nil
@@ -90,6 +97,10 @@ final class AppModel {
             SyncCoordinator.scheduleBackgroundRefresh()
         }
         if KeychainStore.load() == nil { isConnected = false }
+    }
+
+    private nonisolated static func currentWritableKinds() -> Set<HealthDataKind> {
+        Set(HealthDataKind.allCases.filter { HealthKitSink.shared.canWrite($0) })
     }
 
     private func perform(_ work: @MainActor () async throws -> Void) async {

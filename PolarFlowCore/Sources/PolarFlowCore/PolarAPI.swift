@@ -180,6 +180,21 @@ public struct PolarAPIClient: Sendable {
         }
     }
 
+    /// GET /v3/users/nightly-recharge – Nightly Recharge z ostatnich 28 dni (RMSSD nocne).
+    public func nightlyRecharges(token: PolarToken) async throws -> [NightlyRecharge] {
+        let request = authorized(path: "users/nightly-recharge", token: token)
+        let (data, response) = try await transport.send(request)
+        switch response.statusCode {
+        case 200:
+            if data.isEmpty { return [] }
+            return try JSONDecoder().decode(NightlyRechargeList.self, from: data).recharges
+        case 204, 404:
+            return []
+        default:
+            throw Self.error(for: response, data: data)
+        }
+    }
+
     // MARK: Helpers
 
     private func authorized(path: String, token: PolarToken) -> URLRequest {
