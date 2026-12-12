@@ -34,9 +34,9 @@
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Aplikacja zapisuje w Zdrowiu pomiary tętna pobrane z Twojego konta Polar Flow.</string>
+	<string>Aplikacja zapisuje w Zdrowiu tętno, odstępy RR i zmienność rytmu serca (HRV) pobrane z Twojego konta Polar Flow.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Aplikacja odczytuje tętno, aby móc usunąć dane, które sama wcześniej zaimportowała.</string>
+	<string>Aplikacja odczytuje tętno, HRV i serie uderzeń serca, aby móc usunąć dane, które sama wcześniej zaimportowała.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>
