@@ -23,7 +23,9 @@ targets:
       Release: Config/App.xcconfig
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: pl.polarflow2health.app
+        # Wartości z Config/App.xcconfig, nadpisywane w Config/Secrets.xcconfig
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
+        CODE_SIGN_STYLE: Automatic
         INFOPLIST_FILE: App/Resources/Info.plist
         CODE_SIGN_ENTITLEMENTS: App/Resources/PolarFlow2Health.entitlements
         TARGETED_DEVICE_FAMILY: "1"
