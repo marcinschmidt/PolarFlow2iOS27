@@ -1,0 +1,4 @@
+// Wspólna konfiguracja. Sekrety Polar AccessLink trafiają do Secrets.xcconfig (poza Gitem).
+POLAR_CLIENT_ID =
+POLAR_CLIENT_SECRET =
+#include? "Secrets.xcconfig"

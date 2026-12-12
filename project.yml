@@ -1,0 +1,36 @@
+name: PolarFlow2Health
+options:
+  bundleIdPrefix: pl.polarflow2health
+  deploymentTarget:
+    iOS: "27.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  PolarFlowCore:
+    path: PolarFlowCore
+targets:
+  PolarFlow2Health:
+    type: application
+    platform: iOS
+    sources:
+      - App/Sources
+    configFiles:
+      Debug: Config/App.xcconfig
+      Release: Config/App.xcconfig
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: pl.polarflow2health.app
+        INFOPLIST_FILE: App/Resources/Info.plist
+        CODE_SIGN_ENTITLEMENTS: App/Resources/PolarFlow2Health.entitlements
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_STRICT_CONCURRENCY: complete
+        GENERATE_INFOPLIST_FILE: NO
+    dependencies:
+      - package: PolarFlowCore
+    scheme:
+      testTargets:
+        - package: PolarFlowCore/PolarFlowCoreTests
